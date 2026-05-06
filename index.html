@@ -1,0 +1,3265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sage AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Amiri:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<!--
+===================================================
+ SAGE AI — SETUP GUIDE
+===================================================
+ 1) ANTHROPIC API KEY (free):
+    console.anthropic.com → Sign Up → API Keys → Create Key
+    Replace YOUR_API_KEY_HERE in the JS below
+    You get $5 free credits — no card needed to start
+
+ 2) NETLIFY DEPLOY (free hosting):
+    • Rename this file to index.html
+    • Go to netlify.com → drag file onto dashboard
+    • Done! Live URL in ~10 seconds
+
+ 3) CHROME EXTENSION:
+    • Create folder: sage-ai-extension/
+    • Save this as: sage-ai-extension/popup.html
+    • Create manifest.json in same folder:
+      {
+        "manifest_version": 3,
+        "name": "Sage AI",
+        "version": "1.0",
+        "description": "Islamic AI Study Companion",
+        "action": { "default_popup": "popup.html" },
+        "permissions": ["storage"]
+      }
+    • Chrome → chrome://extensions → Developer mode
+    • Load unpacked → select folder → done!
+
+ SECRET CODES:
+   ILOVESAGEAI          → Free to Pro
+   qwertyuioplmnbvcxzasdfghjk100 → Pro to Ultimate (God Mode)
+===================================================
+-->
+<style>
+:root {
+  --bg: #0c0c0f;
+  --surface: #131316;
+  --surface2: #1a1a1f;
+  --surface3: #222228;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.1);
+  --text: #f0ede8;
+  --text2: #8b8792;
+  --text3: #4a4753;
+  --sage: #4ade80;
+  --sage-dim: rgba(74,222,128,0.12);
+  --sage-glow: rgba(74,222,128,0.25);
+  --gold: #f59e0b;
+  --gold-dim: rgba(245,158,11,0.12);
+  --pink: #f472b6;
+  --blue: #60a5fa;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+
+body {
+  font-family: 'Sora', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* SCROLLBARS */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* APP SHELL */
+#app { display: flex; height: 100vh; }
+
+/* ── SIDEBAR ── */
+#sidebar {
+  width: 260px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: width 0.3s ease;
+}
+
+.sidebar-top {
+  padding: 20px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+
+.logo-mark {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #4ade80, #22c55e);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  box-shadow: 0 0 20px rgba(74,222,128,0.2);
+}
+
+.logo-text {
+  font-family: 'Sora', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+
+.logo-text span { color: var(--sage); }
+
+.new-chat-btn {
+  width: 100%;
+  padding: 9px 14px;
+  background: var(--sage-dim);
+  border: 1px solid rgba(74,222,128,0.2);
+  border-radius: var(--radius-sm);
+  color: var(--sage);
+  font-family: 'Sora', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s;
+}
+
+.new-chat-btn:hover {
+  background: rgba(74,222,128,0.18);
+  box-shadow: 0 0 16px rgba(74,222,128,0.15);
+}
+
+.sidebar-nav {
+  padding: 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--surface2); color: var(--text); border-color: var(--border); }
+.nav-item .ni { font-size: 15px; flex-shrink: 0; }
+
+.sidebar-section {
+  padding: 6px 8px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-top: 4px;
+}
+
+.chat-history {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 8px;
+}
+
+.history-item {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--text2);
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  position: relative;
+  group: true;
+}
+
+.history-item:hover { background: var(--surface2); color: var(--text); }
+.history-item.active-chat { background: var(--surface2); color: var(--text); border-color: var(--border); }
+
+.history-item-title {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-item-del {
+  opacity: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text3);
+  font-size: 12px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.history-item:hover .history-item-del { opacity: 1; }
+.history-item-del:hover { color: var(--pink); background: rgba(244,114,182,0.1); }
+
+.sidebar-bottom {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.plan-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 8px;
+}
+
+.plan-badge:hover { border-color: var(--border2); }
+.plan-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.plan-dot.free { background: var(--text3); }
+.plan-dot.pro { background: var(--sage); box-shadow: 0 0 6px var(--sage); }
+.plan-dot.ultimate { background: var(--gold); box-shadow: 0 0 6px var(--gold); animation: pulse-gold 2s infinite; }
+@keyframes pulse-gold { 0%,100%{box-shadow:0 0 6px var(--gold)} 50%{box-shadow:0 0 14px var(--gold)} }
+.plan-info { flex: 1; }
+.plan-name { font-size: 12px; font-weight: 600; color: var(--text); }
+.plan-sub { font-size: 10px; color: var(--text3); margin-top: 1px; }
+
+.msg-usage {
+  font-size: 11px;
+  color: var(--text3);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.usage-bar { flex: 1; height: 2px; background: var(--surface3); border-radius: 1px; }
+.usage-fill { height: 100%; border-radius: 1px; background: var(--sage); transition: width 0.4s; }
+
+/* ── MAIN AREA ── */
+#main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+
+/* ── TOPBAR ── */
+.topbar {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.topbar-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--sage);
+  box-shadow: 0 0 8px var(--sage);
+  animation: breathe 3s ease-in-out infinite;
+}
+@keyframes breathe { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+.topbar-actions { display: flex; align-items: center; gap: 6px; }
+
+.icon-btn {
+  width: 32px; height: 32px;
+  border: 1px solid var(--border);
+  background: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.icon-btn:hover { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+.icon-btn.active { background: var(--sage-dim); color: var(--sage); border-color: rgba(74,222,128,0.3); }
+
+/* ── PAGES ── */
+.page { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.page.active { display: flex; }
+
+/* ── CHAT PAGE ── */
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.msg-group { display: flex; gap: 12px; max-width: 760px; }
+.msg-group.user { align-self: flex-end; flex-direction: row-reverse; }
+.msg-group.sage { align-self: flex-start; }
+
+.msg-avatar {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  margin-top: 2px;
+}
+
+.msg-avatar.sage-av {
+  background: linear-gradient(135deg, #4ade80, #22c55e);
+  box-shadow: 0 0 12px rgba(74,222,128,0.2);
+}
+
+.msg-avatar.user-av {
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  font-size: 12px;
+}
+
+.msg-body { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+
+.msg-meta {
+  font-size: 11px;
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.msg-sender { font-weight: 600; color: var(--text2); }
+
+.bubble {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.75;
+  max-width: 640px;
+}
+
+.msg-group.user .bubble {
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  border-radius: 12px 4px 12px 12px;
+  color: var(--text);
+}
+
+.msg-group.sage .bubble {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px 12px 12px 12px;
+  color: var(--text);
+}
+
+/* Markdown inside bubbles */
+.bubble h1, .bubble h2, .bubble h3 {
+  font-family: 'Sora', sans-serif;
+  color: var(--text);
+  margin: 1em 0 0.4em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.bubble h1 { font-size: 1.1em; }
+.bubble h2 { font-size: 1em; }
+.bubble h3 { font-size: 0.95em; color: var(--text2); }
+
+.bubble p { margin: 0.5em 0; }
+.bubble p:first-child { margin-top: 0; }
+.bubble p:last-child { margin-bottom: 0; }
+
+.bubble ul, .bubble ol { padding-left: 1.4em; margin: 0.5em 0; }
+.bubble li { margin: 0.2em 0; }
+
+.bubble code {
+  background: var(--surface);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82em;
+  color: var(--sage);
+  border: 1px solid var(--border);
+}
+
+.bubble pre {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  overflow-x: auto;
+  margin: 0.75em 0;
+}
+
+.bubble pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text2);
+  font-size: 0.85em;
+}
+
+.bubble strong { color: var(--text); font-weight: 600; }
+.bubble em { color: var(--text2); }
+.bubble blockquote {
+  border-left: 2px solid var(--sage);
+  padding-left: 12px;
+  color: var(--text2);
+  margin: 0.5em 0;
+  font-style: italic;
+}
+
+.bubble a { color: var(--sage); text-decoration: none; }
+.bubble a:hover { text-decoration: underline; }
+
+.bubble table { border-collapse: collapse; width: 100%; margin: 0.6em 0; font-size: 0.9em; }
+.bubble th, .bubble td { padding: 6px 12px; border: 1px solid var(--border); text-align: left; }
+.bubble th { background: var(--surface3); font-weight: 600; }
+
+.typing-indicator {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.typing-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--sage);
+  animation: typing 1.2s ease-in-out infinite;
+  opacity: 0.4;
+}
+
+.typing-dot:nth-child(1) { animation-delay: 0s; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typing { 0%,100%{opacity:0.4;transform:scale(1)} 50%{opacity:1;transform:scale(1.2)} }
+
+/* Empty state */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 40px;
+  text-align: center;
+}
+
+.empty-icon {
+  width: 56px; height: 56px;
+  background: linear-gradient(135deg, #4ade80, #22c55e);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  box-shadow: 0 0 30px rgba(74,222,128,0.2);
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+.empty-bismillah {
+  font-family: 'Amiri', serif;
+  font-size: 1.4rem;
+  color: var(--sage);
+  opacity: 0.7;
+}
+
+.empty-title { font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -0.4px; }
+.empty-sub { font-size: 13px; color: var(--text2); max-width: 360px; line-height: 1.7; }
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  max-width: 500px;
+}
+
+.suggestion {
+  padding: 8px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.suggestion:hover {
+  border-color: rgba(74,222,128,0.3);
+  color: var(--sage);
+  background: var(--sage-dim);
+}
+
+/* ── INPUT AREA ── */
+.input-area {
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.panels-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.panel-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 11.5px;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.panel-tag:hover { border-color: var(--border2); color: var(--text); }
+.panel-tag.on { background: var(--sage-dim); border-color: rgba(74,222,128,0.3); color: var(--sage); }
+.panel-tag.gold-on { background: var(--gold-dim); border-color: rgba(245,158,11,0.3); color: var(--gold); }
+
+.att-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+
+.att-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: var(--text2);
+}
+
+.att-chip button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text3);
+  font-size: 11px;
+  line-height: 1;
+  transition: color 0.15s;
+}
+
+.att-chip button:hover { color: var(--pink); }
+
+.input-box-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  transition: border-color 0.2s;
+}
+
+.input-box-wrap:focus-within {
+  border-color: rgba(74,222,128,0.3);
+  box-shadow: 0 0 0 3px rgba(74,222,128,0.06);
+}
+
+textarea#chatInput {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: 'Sora', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: none;
+  max-height: 160px;
+  min-height: 22px;
+}
+
+textarea#chatInput::placeholder { color: var(--text3); }
+
+.input-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.inp-btn {
+  width: 28px; height: 28px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--text3);
+  font-size: 15px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.inp-btn:hover { background: var(--surface3); color: var(--text2); }
+
+.send-btn {
+  width: 32px; height: 32px;
+  background: var(--sage);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #0c0c0f;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  box-shadow: 0 0 12px rgba(74,222,128,0.3);
+  flex-shrink: 0;
+}
+
+.send-btn:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(74,222,128,0.4); }
+.send-btn:disabled { background: var(--surface3); color: var(--text3); box-shadow: none; cursor: not-allowed; transform: none; }
+
+.input-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text3);
+}
+
+/* ── LECTURE PAGE ── */
+#page-lectures {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#page-lectures.active { display: flex; }
+
+.lec-body {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  flex: 1;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+}
+
+.lec-sidebar {
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.lec-sidebar-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.lec-list { flex: 1; overflow-y: auto; padding: 8px; }
+
+.lec-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+  margin-bottom: 4px;
+}
+
+.lec-item:hover { background: var(--surface2); border-color: var(--border); }
+.lec-item.active { background: var(--surface2); border-color: var(--border2); }
+.lec-item-title { font-size: 12.5px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lec-item-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+.lec-main {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.lec-input-zone {
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.lec-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 180px;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.form-field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 5px;
+}
+
+.form-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-family: 'Sora', sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.form-input:focus { border-color: rgba(74,222,128,0.4); box-shadow: 0 0 0 3px rgba(74,222,128,0.06); }
+
+.lec-textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-family: 'Sora', sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  resize: none;
+  height: 100px;
+  line-height: 1.6;
+  transition: border-color 0.2s;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.lec-textarea:focus { border-color: rgba(74,222,128,0.4); box-shadow: 0 0 0 3px rgba(74,222,128,0.06); }
+.lec-textarea::placeholder { color: var(--text3); }
+
+.lec-actions { display: flex; gap: 8px; align-items: center; }
+
+.btn-primary {
+  padding: 8px 18px;
+  background: var(--sage);
+  color: #0c0c0f;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: 'Sora', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 0 16px rgba(74,222,128,0.2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-primary:hover { box-shadow: 0 0 24px rgba(74,222,128,0.35); transform: translateY(-1px); }
+.btn-primary:disabled { background: var(--surface3); color: var(--text3); box-shadow: none; cursor: not-allowed; transform: none; }
+
+.btn-ghost {
+  padding: 8px 14px;
+  background: none;
+  color: var(--text2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: 'Sora', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-ghost:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
+
+.lec-output {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px;
+}
+
+.lec-output h1, .lec-output h2, .lec-output h3 {
+  font-family: 'Sora', sans-serif;
+  color: var(--text);
+  font-weight: 600;
+  margin: 1.2em 0 0.5em;
+  line-height: 1.3;
+}
+
+.lec-output h1 { font-size: 1.2em; }
+.lec-output h2 { font-size: 1.05em; color: var(--sage); }
+.lec-output h3 { font-size: 0.95em; color: var(--text2); }
+.lec-output p { margin: 0.6em 0; color: var(--text); font-size: 14px; line-height: 1.75; }
+.lec-output ul, .lec-output ol { padding-left: 1.4em; margin: 0.5em 0; }
+.lec-output li { margin: 0.3em 0; color: var(--text); font-size: 14px; line-height: 1.65; }
+.lec-output strong { color: var(--sage); font-weight: 600; }
+.lec-output em { color: var(--text2); }
+.lec-output code { background: var(--surface); padding: 1px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.82em; color: var(--sage); border: 1px solid var(--border); }
+.lec-output blockquote { border-left: 2px solid var(--sage); padding-left: 14px; color: var(--text2); margin: 0.6em 0; font-style: italic; }
+
+.lec-output-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lec-output-title { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+.lec-output-meta { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+.lec-output-actions { display: flex; gap: 6px; }
+
+.lec-empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px;
+  text-align: center;
+  opacity: 0.6;
+}
+
+.lec-empty-icon { font-size: 36px; animation: float 4s ease-in-out infinite; }
+.lec-empty-title { font-size: 15px; font-weight: 600; color: var(--text2); }
+.lec-empty-sub { font-size: 12px; color: var(--text3); line-height: 1.6; max-width: 280px; }
+
+/* ── SUBJECTS PAGE ── */
+#page-subjects {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+#page-subjects.active { display: flex; }
+
+.subjects-header {
+  padding: 24px 28px 16px;
+  flex-shrink: 0;
+}
+
+.subjects-title { font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -0.4px; margin-bottom: 4px; }
+.subjects-sub { font-size: 13px; color: var(--text2); }
+
+.subjects-body {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  flex: 1;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+}
+
+.subjects-grid-wrap {
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 10px;
+  background: var(--surface);
+}
+
+.subj-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1px solid transparent;
+  margin-bottom: 2px;
+}
+
+.subj-card:hover { background: var(--surface2); border-color: var(--border); }
+.subj-card.active { background: var(--surface2); border-color: rgba(74,222,128,0.3); }
+.subj-icon { font-size: 18px; flex-shrink: 0; }
+.subj-info { flex: 1; min-width: 0; }
+.subj-name { font-size: 12.5px; font-weight: 500; color: var(--text); }
+.subj-level { font-size: 11px; color: var(--text3); }
+
+.subj-demo-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.demo-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.demo-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.demo-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+.demo-questions {
+  padding: 14px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.demo-q {
+  padding: 6px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.demo-q:hover { border-color: rgba(74,222,128,0.3); color: var(--sage); background: var(--sage-dim); }
+
+.demo-chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+
+.demo-placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  opacity: 0.5;
+  font-size: 13px;
+  color: var(--text3);
+  text-align: center;
+}
+
+/* ── SETTINGS / GOD MODE ── */
+#page-settings {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+}
+#page-settings.active { display: flex; }
+
+.settings-body { padding: 28px; max-width: 600px; display: flex; flex-direction: column; gap: 24px; }
+.settings-section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; }
+
+.setting-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 8px;
+}
+
+.setting-card h3 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.setting-card p { font-size: 12.5px; color: var(--text2); line-height: 1.6; margin-bottom: 14px; }
+
+.code-input-wrap { display: flex; gap: 8px; }
+
+.code-inp {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--sage);
+  outline: none;
+  transition: border-color 0.2s;
+  letter-spacing: 0.06em;
+}
+
+.code-inp:focus { border-color: rgba(74,222,128,0.4); box-shadow: 0 0 0 3px rgba(74,222,128,0.06); }
+
+.code-error { color: var(--pink); font-size: 12px; margin-top: 8px; display: none; }
+
+.persona-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.persona-pill {
+  padding: 7px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 12.5px;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.persona-pill:hover { border-color: var(--border2); color: var(--text); }
+.persona-pill.active { background: var(--sage-dim); border-color: rgba(74,222,128,0.35); color: var(--sage); }
+
+.setup-step {
+  display: flex;
+  gap: 14px;
+  padding: 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+}
+
+.step-num {
+  width: 26px; height: 26px;
+  background: var(--sage-dim);
+  border: 1px solid rgba(74,222,128,0.3);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sage);
+  flex-shrink: 0;
+}
+
+.step-content { flex: 1; }
+.step-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.step-desc { font-size: 12px; color: var(--text2); line-height: 1.65; }
+.step-desc code { background: var(--surface); padding: 1px 5px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.85em; color: var(--sage); border: 1px solid var(--border); }
+
+/* ── TIMER PANEL ── */
+#timerPanel {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 280px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  display: none;
+  z-index: 200;
+  animation: slideUp 0.25s ease;
+}
+
+@keyframes slideUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+#timerPanel.open { display: block; }
+
+.timer-label { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; }
+
+.timer-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 3rem;
+  font-weight: 500;
+  color: var(--text);
+  text-align: center;
+  letter-spacing: 0.04em;
+  margin: 8px 0;
+  transition: color 0.3s;
+}
+
+.timer-display.warn { color: var(--gold); }
+.timer-display.done { color: var(--pink); }
+
+.timer-mode-row { display: flex; gap: 4px; margin-bottom: 12px; }
+
+.timer-mode-btn {
+  flex: 1;
+  padding: 6px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: 'Sora', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text3);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.timer-mode-btn:hover { border-color: var(--border2); color: var(--text2); }
+.timer-mode-btn.active { background: var(--sage-dim); border-color: rgba(74,222,128,0.3); color: var(--sage); }
+
+.timer-presets { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
+
+.preset-btn {
+  padding: 4px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-family: 'Sora', sans-serif;
+  font-size: 11px;
+  color: var(--text3);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.preset-btn:hover { border-color: rgba(74,222,128,0.3); color: var(--sage); background: var(--sage-dim); }
+
+.timer-inputs { display: flex; gap: 8px; margin-bottom: 12px; }
+
+.timer-inp {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  text-align: center;
+  color: var(--text);
+  outline: none;
+}
+
+.timer-inp:focus { border-color: rgba(74,222,128,0.4); }
+
+.pomo-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; }
+.pomo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--surface3); transition: all 0.3s; }
+.pomo-dot.done { background: var(--sage); }
+.pomo-dot.current { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+
+.timer-controls { display: flex; gap: 8px; }
+
+.timer-btn-start {
+  flex: 1;
+  padding: 9px;
+  background: var(--sage);
+  color: #0c0c0f;
+  border: none;
+  border-radius: 8px;
+  font-family: 'Sora', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.timer-btn-start:hover { box-shadow: 0 0 16px rgba(74,222,128,0.3); }
+
+.timer-btn-reset {
+  padding: 9px 14px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: 'Sora', sans-serif;
+  font-size: 13px;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.timer-btn-reset:hover { border-color: var(--border2); color: var(--text); }
+
+/* ── GOD MODE EFFECTS ── */
+#confettiCanvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.god-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0c0c0f;
+  padding: 12px 24px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  box-shadow: 0 8px 32px rgba(245,158,11,0.4);
+  z-index: 10000;
+  display: none;
+  white-space: nowrap;
+  animation: toastIn 0.3s ease;
+}
+
+@keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(-10px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+
+/* ── UPGRADE BANNER ── */
+.upgrade-banner {
+  margin: 0 20px 8px;
+  padding: 10px 14px;
+  background: var(--gold-dim);
+  border: 1px solid rgba(245,158,11,0.25);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  display: none;
+}
+
+.upgrade-banner.visible { display: flex; }
+.upgrade-banner-text { font-size: 12px; color: var(--text2); }
+.upgrade-banner-text strong { color: var(--gold); }
+.upgrade-link { font-size: 12px; color: var(--gold); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.upgrade-link:hover { text-decoration: underline; }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  #sidebar { display: none; }
+}
+
+<style id="aesthetic-overrides">
+/* ── REFINED MINIMAL OVERRIDES ── */
+
+/* Softer background with subtle noise */
+body {
+  background: #09090b;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+:root {
+  --bg: #09090b;
+  --surface: #111113;
+  --surface2: #18181b;
+  --surface3: #222226;
+  --border: rgba(255,255,255,0.05);
+  --border2: rgba(255,255,255,0.08);
+  --text: #fafaf9;
+  --text2: #a1a1aa;
+  --text3: #52525b;
+  --sage: #4ade80;
+  --sage-dim: rgba(74,222,128,0.08);
+  --sage-glow: rgba(74,222,128,0.2);
+  --gold: #fbbf24;
+  --gold-dim: rgba(251,191,36,0.08);
+  --pink: #f472b6;
+  --radius: 10px;
+  --radius-sm: 7px;
+}
+
+/* Sidebar refinements */
+#sidebar {
+  width: 240px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.logo-mark {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.logo-text {
+  font-size: 15px;
+  letter-spacing: -0.4px;
+}
+
+.sidebar-top { padding: 16px 14px 10px; }
+
+.new-chat-btn {
+  padding: 8px 12px;
+  font-size: 12.5px;
+  border-radius: 7px;
+  border: 1px solid rgba(74,222,128,0.15);
+  background: rgba(74,222,128,0.06);
+}
+
+.nav-item {
+  padding: 7px 9px;
+  font-size: 12.5px;
+  border-radius: 7px;
+  gap: 9px;
+}
+
+.nav-item .ni { font-size: 13px; }
+
+.sidebar-section {
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  padding: 8px 9px 3px;
+}
+
+.history-item {
+  padding: 7px 9px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+/* Topbar */
+.topbar {
+  padding: 10px 18px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-title { font-size: 13px; }
+
+.icon-btn {
+  width: 30px; height: 30px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+/* Messages */
+#messages { padding: 28px 18px; gap: 20px; }
+
+.msg-avatar { width: 28px; height: 28px; border-radius: 7px; font-size: 13px; }
+
+.bubble {
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.72;
+}
+
+.msg-group.user .bubble {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px 3px 10px 10px;
+}
+
+.msg-group.sage .bubble {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px 10px 10px 10px;
+}
+
+.msg-meta { font-size: 10.5px; }
+.msg-sender { font-size: 11px; }
+
+/* Empty state */
+.empty-state { gap: 14px; }
+.empty-icon { width: 48px; height: 48px; border-radius: 14px; font-size: 22px; }
+.empty-bismillah { font-size: 1.25rem; }
+.empty-title { font-size: 18px; letter-spacing: -0.5px; }
+.empty-sub { font-size: 12.5px; color: var(--text3); }
+
+.suggestion {
+  padding: 7px 13px;
+  font-size: 11.5px;
+  border-radius: 18px;
+  color: var(--text3);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.suggestion:hover {
+  color: var(--sage);
+  border-color: rgba(74,222,128,0.25);
+  background: rgba(74,222,128,0.05);
+}
+
+/* Input area */
+.input-area {
+  padding: 10px 16px 14px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.input-box-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+
+.input-box-wrap:focus-within {
+  border-color: rgba(74,222,128,0.2);
+  box-shadow: 0 0 0 3px rgba(74,222,128,0.04);
+}
+
+textarea#chatInput {
+  font-size: 13.5px;
+}
+
+.send-btn {
+  width: 30px; height: 30px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.panel-tag {
+  padding: 3px 9px;
+  font-size: 11px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text3);
+}
+
+.panel-tag.on { background: rgba(74,222,128,0.06); border-color: rgba(74,222,128,0.2); color: var(--sage); }
+
+.input-footer { font-size: 10.5px; margin-top: 6px; }
+
+/* Plan badge */
+.plan-badge {
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+
+.plan-name { font-size: 11.5px; }
+.plan-sub { font-size: 10px; }
+.msg-usage { font-size: 10.5px; margin-bottom: 5px; }
+
+/* Sidebar bottom */
+.sidebar-bottom { padding: 10px 12px; }
+
+/* Lectures page */
+.lec-sidebar-head {
+  padding: 11px 14px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.lec-item {
+  padding: 9px 10px;
+  border-radius: 7px;
+}
+
+.lec-item-title { font-size: 12px; }
+.lec-item-meta { font-size: 10.5px; }
+
+.lec-input-zone { padding: 16px; }
+
+.form-field label {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.form-input {
+  font-size: 12.5px;
+  padding: 7px 10px;
+  border-radius: 7px;
+}
+
+.lec-textarea {
+  font-size: 12.5px;
+  height: 90px;
+  border-radius: 7px;
+}
+
+.btn-primary {
+  font-size: 12.5px;
+  padding: 7px 16px;
+  border-radius: 7px;
+}
+
+.btn-ghost {
+  font-size: 12.5px;
+  padding: 7px 12px;
+  border-radius: 7px;
+}
+
+.lec-output { padding: 24px; }
+.lec-output-title { font-size: 15px; letter-spacing: -0.3px; }
+.lec-output-meta { font-size: 10.5px; }
+.lec-empty-title { font-size: 14px; }
+.lec-empty-sub { font-size: 12px; }
+
+/* Subjects */
+.subjects-title { font-size: 18px; letter-spacing: -0.5px; }
+.subjects-sub { font-size: 12.5px; }
+.subjects-header { padding: 20px 24px 14px; }
+
+.subj-card { padding: 9px 10px; border-radius: 7px; margin-bottom: 1px; }
+.subj-icon { font-size: 16px; }
+.subj-name { font-size: 12px; }
+.subj-level { font-size: 10.5px; }
+
+.demo-header { padding: 13px 18px; }
+.demo-title { font-size: 13.5px; }
+.demo-sub { font-size: 10.5px; }
+.demo-questions { padding: 11px 16px; gap: 5px; }
+.demo-q { padding: 5px 12px; font-size: 11.5px; border-radius: 16px; }
+.demo-chat { padding: 16px; gap: 12px; }
+
+/* Settings */
+.settings-body { padding: 24px; gap: 20px; }
+.settings-section-title { font-size: 10px; letter-spacing: 0.08em; }
+.setting-card { padding: 15px; border-radius: 10px; }
+.setting-card h3 { font-size: 13.5px; }
+.setting-card p { font-size: 12px; }
+.code-inp { font-size: 12.5px; padding: 8px 12px; border-radius: 7px; }
+.persona-pill { padding: 6px 13px; font-size: 12px; border-radius: 16px; }
+
+.setup-step { padding: 12px; border-radius: 8px; gap: 12px; }
+.step-num { width: 22px; height: 22px; font-size: 11px; }
+.step-title { font-size: 12.5px; }
+.step-desc { font-size: 11.5px; line-height: 1.6; }
+
+/* Timer */
+#timerPanel {
+  width: 260px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+}
+
+.timer-label { font-size: 9.5px; letter-spacing: 0.1em; margin-bottom: 10px; }
+.timer-display { font-size: 2.6rem; margin: 6px 0; }
+.timer-mode-btn { font-size: 10.5px; padding: 5px; border-radius: 5px; }
+.preset-btn { padding: 3px 9px; font-size: 10.5px; border-radius: 14px; }
+.timer-inp { font-size: 13px; padding: 6px 8px; }
+.timer-btn-start { padding: 8px; font-size: 12.5px; border-radius: 7px; }
+.timer-btn-reset { padding: 8px 12px; font-size: 12.5px; border-radius: 7px; }
+
+/* God toast */
+.god-toast {
+  font-size: 13px;
+  padding: 10px 20px;
+  border-radius: 16px;
+}
+
+/* Upgrade banner */
+.upgrade-banner { padding: 8px 12px; border-radius: 8px; margin: 0 16px 8px; }
+.upgrade-banner-text { font-size: 11.5px; }
+.upgrade-link { font-size: 11.5px; }
+
+/* Scrollbar even thinner */
+::-webkit-scrollbar { width: 3px; height: 3px; }
+
+/* Subtle gradient on sidebar */
+#sidebar::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; right: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, var(--border), transparent);
+  pointer-events: none;
+}
+
+#sidebar { position: relative; }
+
+/* Better code blocks */
+.bubble pre {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 12px;
+}
+
+/* Subtle message hover */
+.msg-group { transition: opacity 0.15s; }
+.msg-group:hover { opacity: 1; }
+</style>
+
+<style id="lec-extra">
+/* SOURCE TABS */
+.source-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.src-tab {
+  padding: 6px 13px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  font-family: 'Sora', sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text3);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.src-tab:hover { border-color: var(--border2); color: var(--text2); }
+.src-tab.active { background: var(--sage-dim); border-color: rgba(74,222,128,0.25); color: var(--sage); }
+
+.src-panel { display: none; }
+.src-panel.active { display: block; }
+
+/* PDF DROP ZONE */
+.pdf-drop-zone {
+  border: 1.5px dashed var(--border2);
+  border-radius: 10px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--surface2);
+}
+
+.pdf-drop-zone:hover { border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.04); }
+.pdf-drop-zone.drag-over { border-color: var(--sage); background: rgba(74,222,128,0.08); }
+
+.pdf-drop-icon { font-size: 28px; margin-bottom: 8px; }
+.pdf-drop-text { font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 3px; }
+.pdf-drop-sub { font-size: 11px; color: var(--text3); }
+
+/* URL INPUT */
+.url-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 2px;
+  transition: border-color 0.2s;
+}
+
+.url-input-wrap:focus-within { border-color: rgba(74,222,128,0.25); }
+.url-input-wrap .form-input { background: none; border: none; box-shadow: none; padding: 0; }
+.url-input-wrap .form-input:focus { border: none; box-shadow: none; }
+
+/* CATEGORY CHIPS */
+.lec-cat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.lec-cat-chip {
+  padding: 4px 10px;
+  border-radius: 14px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text3);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.lec-cat-chip:hover { border-color: var(--border2); color: var(--text2); }
+.lec-cat-chip.active { background: var(--sage-dim); border-color: rgba(74,222,128,0.25); color: var(--sage); }
+.lec-cat-chip.del-cat { color: var(--pink); border-color: rgba(244,114,182,0.2); }
+.lec-cat-chip.del-cat:hover { background: rgba(244,114,182,0.08); }
+
+/* LECTURE ITEM CATEGORY TAG */
+.lec-item-cat {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--sage-dim);
+  color: var(--sage);
+  margin-top: 3px;
+}
+
+/* PROGRESS BAR for fetch */
+.fetch-progress {
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  margin-top: 8px;
+  overflow: hidden;
+  display: none;
+}
+
+.fetch-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--sage), var(--gold));
+  border-radius: 1px;
+  width: 0%;
+  transition: width 0.4s;
+}
+
+/* Source badge in output */
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 10.5px;
+  color: var(--text3);
+  margin-top: 4px;
+}
+</style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+<div class="god-toast" id="godToast">⚡ God Mode Activated</div>
+
+<!-- TIMER PANEL -->
+<div id="timerPanel">
+  <div class="timer-label">Study Timer</div>
+  <div class="timer-mode-row">
+    <button class="timer-mode-btn active" onclick="setTimerMode('custom',this)">Custom</button>
+    <button class="timer-mode-btn" onclick="setTimerMode('pomodoro',this)">🍅 Pomodoro</button>
+  </div>
+  <div class="timer-display" id="timerDisplay">25:00</div>
+  <div class="timer-presets">
+    <button class="preset-btn" onclick="setPreset(5)">5m</button>
+    <button class="preset-btn" onclick="setPreset(15)">15m</button>
+    <button class="preset-btn" onclick="setPreset(25)">25m</button>
+    <button class="preset-btn" onclick="setPreset(45)">45m</button>
+    <button class="preset-btn" onclick="setPreset(60)">1hr</button>
+    <button class="preset-btn" onclick="setPreset(90)">90m</button>
+  </div>
+  <div class="timer-inputs">
+    <input type="number" class="timer-inp" id="tMins" value="25" min="0" max="180" oninput="updateTimerDisplay()"/>
+    <input type="number" class="timer-inp" id="tSecs" value="0" min="0" max="59" oninput="updateTimerDisplay()"/>
+  </div>
+  <div class="pomo-dots" id="pomoDots" style="display:none">
+    <div class="pomo-dot current" id="pd0"></div>
+    <div class="pomo-dot" id="pd1"></div>
+    <div class="pomo-dot" id="pd2"></div>
+    <div class="pomo-dot" id="pd3"></div>
+  </div>
+  <div class="timer-controls">
+    <button class="timer-btn-start" id="timerStartBtn" onclick="toggleTimerRun()">▶ Start</button>
+    <button class="timer-btn-reset" onclick="resetTimer()">↺</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sidebar-top">
+      <div class="logo" onclick="showPage('chat')">
+        <div class="logo-mark" style="position:relative;overflow:visible"><div style="position:absolute;inset:-8px;background:radial-gradient(circle,rgba(74,222,128,0.15),transparent 70%);pointer-events:none;border-radius:50%"></div>🌿</div>
+        <div class="logo-text">Sage <span>AI</span></div>
+      </div>
+      <button class="new-chat-btn" onclick="newChat()">
+        ✚ New chat
+      </button>
+    </div>
+
+    <div class="sidebar-nav">
+      <div class="nav-item active" id="nav-chat" onclick="showPage('chat')">
+        <span class="ni">💬</span> Chat
+      </div>
+      <div class="nav-item" id="nav-lectures" onclick="showPage('lectures')">
+        <span class="ni">🎤</span> Lecture Summaries
+      </div>
+      <div class="nav-item" id="nav-subjects" onclick="showPage('subjects')">
+        <span class="ni">📚</span> Subjects Demo
+      </div>
+      <div class="nav-item" id="nav-settings" onclick="showPage('settings')">
+        <span class="ni">⚙️</span> Settings
+      </div>
+    </div>
+
+    <div class="sidebar-section">Recent</div>
+    <div class="chat-history" id="chatHistory"></div>
+
+    <div class="sidebar-bottom">
+      <div class="msg-usage">
+        <span id="usageText">0 / 150</span>
+        <div class="usage-bar">
+          <div class="usage-fill" id="usageFill" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="plan-badge" onclick="showPage('settings')">
+        <div class="plan-dot free" id="planDot"></div>
+        <div class="plan-info">
+          <div class="plan-name" id="planName">Scholar (Free)</div>
+          <div class="plan-sub" id="planSub">150 messages total</div>
+        </div>
+        <span style="font-size:12px;color:var(--text3)">→</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-title">
+        <div class="status-dot"></div>
+        <span id="topbarTitle">Sage AI</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="timerToggleBtn" onclick="toggleTimerPanel()" title="Study Timer">⏱</button>
+        <button class="icon-btn" id="interleavedBtn" onclick="toggleInterleaved()" title="Interleaved Learning">🔀</button>
+        <button class="icon-btn" onclick="showPage('settings')" title="Settings">⚙️</button>
+      </div>
+    </div>
+
+    <!-- CHAT PAGE -->
+    <div class="page active" id="page-chat">
+      <div id="messages">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">🌿</div>
+          <div class="empty-bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+          <div class="empty-title">As-salamu alaykum</div>
+          <div class="empty-sub">I'm Sage — your Islamic study companion from Year 7 to Harvard. What would you like to learn today, inshallah?</div>
+          <div class="suggestions" id="suggestions">
+            <div class="suggestion" onclick="fillInput('Help me understand integration by parts')">Integration by parts 📐</div>
+            <div class="suggestion" onclick="fillInput('Explain the five pillars of Islam')">Five pillars ☪️</div>
+            <div class="suggestion" onclick="fillInput('How do I write a strong essay introduction?')">Essay writing 📝</div>
+            <div class="suggestion" onclick="fillInput('Explain photosynthesis for Year 9')">Photosynthesis 🌱</div>
+            <div class="suggestion" onclick="fillInput('What caused World War 1?')">World War I 📜</div>
+            <div class="suggestion" onclick="fillInput('Teach me about mens rea in criminal law')">Criminal law ⚖️</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="upgrade-banner" id="upgradeBanner">
+        <div class="upgrade-banner-text">Running low on messages — <strong>upgrade to Alim (£6/mo)</strong> for 500 messages + Harvard-level depth</div>
+        <span class="upgrade-link" onclick="showPage('settings')">Upgrade →</span>
+      </div>
+
+      <div class="input-area">
+        <div class="panels-row" id="panelsRow">
+          <div class="panel-tag" id="imgGenTag" onclick="toggleImgGen()">🖼️ Image Gen</div>
+          <div class="panel-tag" id="deepResTag" onclick="toggleDeepRes()">🔬 Deep Research</div>
+          <div class="panel-tag" id="ilTag" style="display:none">🔀 Interleaved: <span id="ilSubjectLabel"></span></div>
+        </div>
+        <div class="att-row" id="attRow" style="display:none"></div>
+        <div class="input-box-wrap">
+          <textarea id="chatInput" placeholder="Ask Sage anything..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <div class="input-actions">
+            <button class="inp-btn" onclick="triggerUpload()" title="Attach file">📎</button>
+            <input type="file" id="fileInput" style="display:none" multiple accept=".pdf,.png,.jpg,.jpeg,.txt,.docx" onchange="handleUpload(event)"/>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+          </div>
+        </div>
+        <div class="input-footer">
+          <span style="font-family:'Amiri',serif;font-size:13px;color:var(--text3);font-style:italic">"Seek knowledge, for it is a duty upon every Muslim"</span>
+          <span id="footerPlan" style="color:var(--text3)">Free</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- LECTURES PAGE -->
+    <div class="page" id="page-lectures">
+      <div class="lec-body">
+        <!-- LEFT: Categories + saved items -->
+        <div class="lec-sidebar">
+          <div class="lec-sidebar-head" style="display:flex;align-items:center;justify-content:space-between">
+            <span>Library</span>
+            <button onclick="showNewCatModal()" style="background:none;border:none;cursor:pointer;color:var(--sage);font-size:13px;font-weight:600;font-family:inherit;padding:0" title="New category">+ Cat</button>
+          </div>
+          <!-- Category filter -->
+          <div style="padding:8px 8px 4px">
+            <div class="lec-cat-row" id="lecCatRow">
+              <div class="lec-cat-chip active" onclick="filterByCategory('all',this)">All</div>
+            </div>
+          </div>
+          <div class="lec-list" id="lecList">
+            <div style="padding:20px;opacity:.4;text-align:center;font-size:12px;color:var(--text3)">No saved summaries yet</div>
+          </div>
+        </div>
+        <!-- RIGHT: Input + output -->
+        <div class="lec-main">
+          <div class="lec-input-zone">
+            <!-- Source type tabs -->
+            <div class="source-tabs" id="sourceTabs">
+              <button class="src-tab active" onclick="setSrcTab('paste',this)">📝 Paste Text</button>
+              <button class="src-tab" onclick="setSrcTab('pdf',this)">📄 PDF Upload</button>
+              <button class="src-tab" onclick="setSrcTab('url',this)">🔗 URL / Website</button>
+              <button class="src-tab" onclick="setSrcTab('youtube',this)">▶️ YouTube</button>
+            </div>
+
+            <!-- PASTE TEXT -->
+            <div class="src-panel active" id="srcpanel-paste">
+              <div class="lec-form-grid">
+                <div class="form-field">
+                  <label>Title</label>
+                  <input type="text" class="form-input" id="lecTitle" placeholder="e.g. Introduction to Networking"/>
+                </div>
+                <div class="form-field">
+                  <label>Subject / Category</label>
+                  <input type="text" class="form-input" id="lecCategory" placeholder="e.g. Computer Science" list="catSuggestions"/>
+                  <datalist id="catSuggestions"></datalist>
+                </div>
+              </div>
+              <textarea class="lec-textarea" id="lecText" placeholder="Paste your lecture notes, textbook section, transcript, or any study material here…&#10;&#10;Sage will transform it into structured revision notes with key concepts, exam questions and memory aids. بإذن الله"></textarea>
+            </div>
+
+            <!-- PDF UPLOAD -->
+            <div class="src-panel" id="srcpanel-pdf">
+              <div class="lec-form-grid">
+                <div class="form-field">
+                  <label>Title (optional)</label>
+                  <input type="text" class="form-input" id="lecTitlePdf" placeholder="Auto-detected from PDF"/>
+                </div>
+                <div class="form-field">
+                  <label>Category</label>
+                  <input type="text" class="form-input" id="lecCategoryPdf" placeholder="e.g. Biology" list="catSuggestions"/>
+                </div>
+              </div>
+              <div class="pdf-drop-zone" id="pdfDropZone" onclick="document.getElementById('pdfFileInput').click()">
+                <div class="pdf-drop-icon">📄</div>
+                <div class="pdf-drop-text">Click to upload PDF</div>
+                <div class="pdf-drop-sub">or drag and drop here — all tiers, unlimited</div>
+                <input type="file" id="pdfFileInput" accept=".pdf" style="display:none" onchange="handlePdfUpload(event)"/>
+              </div>
+              <div id="pdfFileName" style="font-size:11.5px;color:var(--sage);margin-top:6px;display:none"></div>
+            </div>
+
+            <!-- URL / WEBSITE -->
+            <div class="src-panel" id="srcpanel-url">
+              <div class="lec-form-grid">
+                <div class="form-field">
+                  <label>Title (optional)</label>
+                  <input type="text" class="form-input" id="lecTitleUrl" placeholder="Auto-detected from page"/>
+                </div>
+                <div class="form-field">
+                  <label>Category</label>
+                  <input type="text" class="form-input" id="lecCategoryUrl" placeholder="e.g. AI" list="catSuggestions"/>
+                </div>
+              </div>
+              <div class="url-input-wrap">
+                <span style="font-size:14px;color:var(--text3)">🔗</span>
+                <input type="url" class="form-input" id="lecUrl" placeholder="https://en.wikipedia.org/wiki/Neural_network" style="flex:1;margin:0"/>
+              </div>
+              <div style="font-size:11px;color:var(--text3);margin-top:6px;line-height:1.6">
+                Works with Wikipedia, news articles, blog posts, documentation, research papers, and most public websites. Sage fetches and summarises the content for you — all tiers.
+              </div>
+            </div>
+
+            <!-- YOUTUBE -->
+            <div class="src-panel" id="srcpanel-youtube">
+              <div class="lec-form-grid">
+                <div class="form-field">
+                  <label>Title (optional)</label>
+                  <input type="text" class="form-input" id="lecTitleYt" placeholder="Auto-detected from video"/>
+                </div>
+                <div class="form-field">
+                  <label>Category</label>
+                  <input type="text" class="form-input" id="lecCategoryYt" placeholder="e.g. Physics" list="catSuggestions"/>
+                </div>
+              </div>
+              <div class="url-input-wrap">
+                <span style="font-size:14px;color:var(--text3)">▶️</span>
+                <input type="url" class="form-input" id="lecYtUrl" placeholder="https://www.youtube.com/watch?v=..." style="flex:1;margin:0"/>
+              </div>
+              <div style="font-size:11px;color:var(--text3);margin-top:6px;line-height:1.6">
+                Paste any YouTube URL. Sage extracts the video transcript and generates structured study notes — all tiers, unlimited.
+              </div>
+            </div>
+
+            <div class="lec-actions" style="margin-top:10px">
+              <button class="btn-primary" id="lecBtn" onclick="processLecture()">✨ Generate Summary</button>
+              <button class="btn-ghost" onclick="clearLecInput()">Clear</button>
+              <span style="font-size:11px;color:var(--text3);margin-left:4px" id="lecDepthLabel">Standard depth</span>
+            </div>
+          </div>
+          <div class="lec-output" id="lecOutput">
+            <div class="lec-empty-state">
+              <div class="lec-empty-icon">✨</div>
+              <div class="lec-empty-title">Ready to summarise</div>
+              <div class="lec-empty-sub">Paste text, upload a PDF, drop a URL or YouTube link — Sage turns it into structured revision notes</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NEW CATEGORY MODAL -->
+    <div id="newCatModal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);align-items:center;justify-content:center">
+      <div style="background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:22px;width:320px;box-shadow:0 20px 60px rgba(0,0,0,0.5)">
+        <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px">New Category</div>
+        <div style="font-size:12px;color:var(--text3);margin-bottom:14px">Create a folder to organise your summaries</div>
+        <input type="text" id="newCatInput" class="form-input" placeholder="e.g. Computer Science, Medicine, History…" style="margin-bottom:12px" onkeydown="if(event.key==='Enter')confirmNewCat()"/>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn-ghost" onclick="hideNewCatModal()" style="font-size:12px;padding:6px 12px">Cancel</button>
+          <button class="btn-primary" onclick="confirmNewCat()" style="font-size:12px;padding:6px 14px">Create</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUBJECTS PAGE -->    <!-- SUBJECTS PAGE -->
+    <div class="page" id="page-subjects">
+      <div class="subjects-header">
+        <div class="subjects-title">Subjects</div>
+        <div class="subjects-sub">Click a subject, then try a sample question to see Sage respond live</div>
+      </div>
+      <div class="subjects-body">
+        <div class="subjects-grid-wrap" id="subjectsGrid"></div>
+        <div class="subj-demo-pane">
+          <div class="demo-header" id="demoHeader">
+            <div class="demo-title">Select a subject</div>
+            <div class="demo-sub">Choose from the left to begin</div>
+          </div>
+          <div class="demo-questions" id="demoQuestions" style="display:none"></div>
+          <div class="demo-chat" id="demoChat">
+            <div class="demo-placeholder">
+              <span>🌿</span>
+              <span>Select a subject and try a question</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS PAGE -->
+    <div class="page" id="page-settings">
+      <div class="settings-body">
+
+        <div>
+          <div class="settings-section-title">Your Plan</div>
+          <div class="setting-card">
+            <h3 id="settingsPlanName">Scholar (Free)</h3>
+            <p id="settingsPlanDesc">150 messages total · Year 7 through A-Level · All features including timer, interleaved learning, image gen, and file attachments</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-primary" onclick="applyCode()" style="font-size:12px;padding:7px 14px">🔑 Enter Secret Code</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="settings-section-title">Secret Code</div>
+          <div class="setting-card">
+            <h3>Unlock a higher tier</h3>
+            <p>Enter your secret code to upgrade your plan for free. Codes are case-sensitive.</p>
+            <div class="code-input-wrap">
+              <input type="text" class="code-inp" id="codeInput" placeholder="Enter code here..." onkeydown="if(event.key==='Enter')submitCode()"/>
+              <button class="btn-primary" onclick="submitCode()" style="font-size:13px;padding:8px 16px">Apply</button>
+            </div>
+            <div class="code-error" id="codeError">Invalid code — try again</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="settings-section-title">Teaching Style</div>
+          <div class="setting-card">
+            <h3>Sage's Persona</h3>
+            <p>Choose how Sage communicates with you</p>
+            <div class="persona-grid">
+              <div class="persona-pill active" onclick="setPersona('friendly',this)">😊 Friendly</div>
+              <div class="persona-pill" onclick="setPersona('socratic',this)">🤔 Socratic</div>
+              <div class="persona-pill" onclick="setPersona('formal',this)">🎓 Formal</div>
+              <div class="persona-pill" onclick="setPersona('encouraging',this)">💪 Encouraging</div>
+              <div class="persona-pill" onclick="setPersona('concise',this)">⚡ Concise</div>
+              <div class="persona-pill" onclick="setPersona('tutor',this)">📋 Step-by-Step</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="settings-section-title">Setup Guide</div>
+
+          <div class="setup-step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <div class="step-title">Get your free Anthropic API key</div>
+              <div class="step-desc">Visit <strong>console.anthropic.com</strong> → Sign Up → API Keys → Create Key. You get $5 free credits — no card needed. Open this file in a text editor and replace <code>YOUR_API_KEY_HERE</code> with your key.</div>
+            </div>
+          </div>
+
+          <div class="setup-step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <div class="step-title">Deploy to Netlify (free)</div>
+              <div class="step-desc">Rename to <code>index.html</code> → go to <strong>netlify.com</strong> → drag the file onto your dashboard → live in seconds. Or connect a GitHub repo for auto-deploys on every save.</div>
+            </div>
+          </div>
+
+          <div class="setup-step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <div class="step-title">Chrome Extension</div>
+              <div class="step-desc">Create a folder, save this as <code>popup.html</code>, add a <code>manifest.json</code> with <code>manifest_version: 3</code>. Chrome → <code>chrome://extensions</code> → Developer mode → Load unpacked.</div>
+            </div>
+          </div>
+
+          <div class="setup-step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <div class="step-title">Stripe Payments</div>
+              <div class="step-desc">Go to <strong>stripe.com</strong> → create two products (Alim £6/mo, Hakim £15/mo) → copy Payment Links into the <code>STRIPE_LINKS</code> object in the JS below.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════════════════
+//  CONFIG — REPLACE THESE
+// ═══════════════════════════════════════════════════
+const API_KEY = 'YOUR_API_KEY_HERE';
+const STRIPE_LINKS = {
+  pro: 'https://buy.stripe.com/YOUR_ALIM_LINK',
+  ultimate: 'https://buy.stripe.com/YOUR_HAKIM_LINK'
+};
+
+// ═══════════════════════════════════════════════════
+//  SECRET CODES
+// ═══════════════════════════════════════════════════
+const CODES = {
+  'ILOVESAGEAI': 'pro',
+  'qwertyuioplmnbvcxzasdfghjk100': 'ultimate',
+  'SAGE50': 'pro',
+  'ALIMMODE': 'pro',
+  'HAKIMMODE': 'ultimate',
+  'BISMILLAH': 'pro',
+  'SEEKEROFKNOWLEDGE': 'ultimate'
+};
+
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+let plan = 'free';
+let godMode = false;
+let msgCount = 0;
+let persona = 'friendly';
+let currentChatId = null;
+let isGenerating = false;
+let imgGenOn = false;
+let deepResOn = false;
+let interleavedOn = false;
+let ilSubjects = [];
+let ilIndex = 0;
+let attachments = [];
+
+// Memory / chat storage
+let memory = {}; // {chatId: {title, messages: [], createdAt, subject}}
+
+// Timer state
+let timerSecs = 0;
+let timerRunning = false;
+let timerInterval = null;
+let timerMode = 'custom';
+let pomoSession = 0;
+let pomoBreak = false;
+
+// ═══════════════════════════════════════════════════
+//  PLAN DEFINITIONS
+// ═══════════════════════════════════════════════════
+const PLANS = {
+  free: { name: 'Scholar', label: 'Scholar (Free)', limit: 150, sub: '150 messages total', desc: '150 messages total · Year 7 through A-Level · All features including timer, interleaved learning, image gen, and file attachments' },
+  pro: { name: 'Alim', label: 'Alim (Pro)', limit: 500, sub: '500 messages/month', desc: '500 messages/month · Year 7 through Harvard+ · Deep research mode · Extended responses · All exam boards (AQA/OCR/IB/A-Level)' },
+  ultimate: { name: 'Hakim', label: 'Hakim (Ultimate) ⚡', limit: Infinity, sub: 'Unlimited messages', desc: 'Unlimited messages · God Mode active · Fastest responses · Maximum research depth · Harvard / Oxbridge / PhD level · Advanced Islamic scholarship' }
+};
+
+const SUBJECTS = [
+  { icon: '📐', name: 'Mathematics', level: 'Y7 → Harvard', qs: ['Explain integration by parts with an example', 'What is the Riemann hypothesis?', 'Solve: 3x² − 5x + 2 = 0'] },
+  { icon: '🔬', name: 'Biology', level: 'Y7 → PhD', qs: ['How does meiosis differ from mitosis?', "What is ATP's role in cellular respiration?", 'Explain protein synthesis step by step'] },
+  { icon: '⚗️', name: 'Chemistry', level: 'Y7 → PhD', qs: ["What is Le Chatelier's principle?", 'Explain covalent bonding', 'How do catalysts work?'] },
+  { icon: '⚡', name: 'Physics', level: 'Y7 → PhD', qs: ['Explain quantum entanglement simply', 'What is the photoelectric effect?', 'Derive the kinematic equations'] },
+  { icon: '💻', name: 'Computer Science', level: 'Y7 → Pro', qs: ['Explain Big O notation', 'What is a hash table?', 'How does machine learning work?'] },
+  { icon: '📜', name: 'History', level: 'Y7 → University', qs: ['What caused World War I?', 'Significance of the Islamic Golden Age', 'How did the Ottoman Empire fall?'] },
+  { icon: '🌍', name: 'Geography', level: 'Y7 → A-Level', qs: ['Explain plate tectonics', 'What causes urban heat islands?', 'How does migration affect cities?'] },
+  { icon: '📖', name: 'English Literature', level: 'Y7 → University', qs: ['What are the key themes in Macbeth?', 'How to write a strong essay introduction', "Analyse the opening of '1984'"] },
+  { icon: '🇦🇷', name: 'Arabic', level: 'All levels', qs: ['Teach me basic Arabic greetings', 'What are the Arabic verb forms?', 'Explain Arabic grammar cases'] },
+  { icon: '☪️', name: 'Islamic Studies', level: 'All levels', qs: ['Explain the five pillars of Islam', 'Who were the four rightly-guided Caliphs?', 'Explain the concept of Tawhid'] },
+  { icon: '📿', name: "Qur'an & Tafsir", level: 'All levels', qs: ['Tafsir of Surah Al-Fatiha', 'What are the themes of Surah Yusuf?', "Explain the concept of I'jaz in the Qur'an"] },
+  { icon: '⚖️', name: 'Law', level: 'A-Level → Bar', qs: ['Explain promissory estoppel', 'What is mens rea?', 'How does judicial review work?'] },
+  { icon: '🏥', name: 'Medicine', level: 'Undergrad → MRCP', qs: ['Mechanism of action of beta-blockers', 'Pathophysiology of type 2 diabetes', 'Walk me through ECG interpretation'] },
+  { icon: '💰', name: 'Economics', level: 'GCSE → PhD', qs: ['Explain price elasticity of demand', 'What caused the 2008 financial crisis?', 'Explain game theory simply'] },
+  { icon: '🧬', name: 'Psychology', level: 'GCSE → PhD', qs: ['Explain cognitive dissonance', "What did Milgram's obedience study show?", 'How does memory consolidation work?'] },
+  { icon: '🏛️', name: 'Philosophy', level: 'A-Level → PhD', qs: ["Explain Kant's categorical imperative", 'What is the trolley problem?', 'Compare Islamic and Western philosophy'] },
+];
+
+const PERSONAS = {
+  friendly: 'Be warm, conversational, and encouraging. Use the occasional relevant emoji. Make the student feel genuinely supported and cared for.',
+  socratic: 'Use the Socratic method — ask guiding questions rather than giving direct answers. Help the student discover the answer through dialogue.',
+  formal: 'Be precise, academic, and professional. Use formal language appropriate for university-level academic discourse.',
+  encouraging: 'Be extremely positive and celebratory. Acknowledge every effort. Build confidence alongside knowledge. Emphasise progress.',
+  concise: 'Be brief and direct. Give the most important information in the fewest words. Use bullet points freely. Avoid preamble.',
+  tutor: 'Act as a structured step-by-step tutor. Always number your steps clearly. Give a worked example, then offer a practice question.'
+};
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+(function init() {
+  loadState();
+  renderChatHistory();
+  updatePlanUI();
+  updateTimerDisplay();
+  renderSubjects();
+  renderLectures();
+  // Start with a fresh chat if none exists
+  if (!currentChatId || !memory[currentChatId]) newChat(false);
+})();
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('sage_state');
+    if (s) {
+      const d = JSON.parse(s);
+      plan = d.plan || 'free';
+      godMode = d.godMode || false;
+      msgCount = d.msgCount || 0;
+      persona = d.persona || 'friendly';
+      currentChatId = d.currentChatId || null;
+      memory = d.memory || {};
+    }
+    // Restore persona pill
+    document.querySelectorAll('.persona-pill').forEach(p => {
+      p.classList.toggle('active', p.textContent.toLowerCase().includes(persona));
+    });
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('sage_state', JSON.stringify({ plan, godMode, msgCount, persona, currentChatId, memory }));
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════
+//  PAGE ROUTING
+// ═══════════════════════════════════════════════════
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  const nav = document.getElementById('nav-' + p);
+  if (nav) nav.classList.add('active');
+  const titles = { chat: 'Chat', lectures: 'Lecture Summaries', subjects: 'Subjects', settings: 'Settings' };
+  document.getElementById('topbarTitle').textContent = titles[p] || 'Sage AI';
+  if (p === 'lectures') updateLecDepthLabel();
+}
+
+// ═══════════════════════════════════════════════════
+//  CHAT MANAGEMENT (Claude-style memory)
+// ═══════════════════════════════════════════════════
+function newChat(switchToChat = true) {
+  const id = 'chat_' + Date.now();
+  memory[id] = {
+    title: 'New conversation',
+    messages: [],
+    createdAt: Date.now(),
+    persona: persona
+  };
+  currentChatId = id;
+  saveState();
+  renderChatHistory();
+  clearMessages();
+  if (switchToChat) showPage('chat');
+}
+
+function loadChat(id) {
+  currentChatId = id;
+  saveState();
+  renderChatHistory();
+  clearMessages();
+  const chat = memory[id];
+  if (!chat) return;
+  chat.messages.forEach(m => {
+    if (m.role === 'user') appendUserMsg(m.content);
+    else appendSageMsg(m.content, false);
+  });
+  showPage('chat');
+}
+
+function deleteChat(id, e) {
+  e.stopPropagation();
+  delete memory[id];
+  if (currentChatId === id) {
+    const remaining = Object.keys(memory);
+    if (remaining.length > 0) loadChat(remaining[remaining.length - 1]);
+    else newChat();
+  }
+  saveState();
+  renderChatHistory();
+}
+
+function renderChatHistory() {
+  const el = document.getElementById('chatHistory');
+  const entries = Object.entries(memory).reverse();
+  if (!entries.length) { el.innerHTML = ''; return; }
+  el.innerHTML = entries.map(([id, chat]) => `
+    <div class="history-item ${id === currentChatId ? 'active-chat' : ''}" onclick="loadChat('${id}')">
+      <span class="history-item-title">${escHtml(chat.title || 'New conversation')}</span>
+      <button class="history-item-del" onclick="deleteChat('${id}', event)" title="Delete">✕</button>
+    </div>
+  `).join('');
+}
+
+function clearMessages() {
+  const el = document.getElementById('messages');
+  el.innerHTML = `
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🌿</div>
+      <div class="empty-bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+      <div class="empty-title">As-salamu alaykum</div>
+      <div class="empty-sub">I'm Sage — your Islamic study companion from Year 7 to Harvard. What would you like to learn today, inshallah?</div>
+      <div class="suggestions">
+        <div class="suggestion" onclick="fillInput('Help me understand integration by parts')">Integration by parts 📐</div>
+        <div class="suggestion" onclick="fillInput('Explain the five pillars of Islam')">Five pillars ☪️</div>
+        <div class="suggestion" onclick="fillInput('How do I write a strong essay introduction?')">Essay writing 📝</div>
+        <div class="suggestion" onclick="fillInput('Explain photosynthesis for Year 9')">Photosynthesis 🌱</div>
+        <div class="suggestion" onclick="fillInput('What caused World War 1?')">World War I 📜</div>
+        <div class="suggestion" onclick="fillInput('Teach me about mens rea in criminal law')">Criminal law ⚖️</div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+//  MESSAGING
+// ═══════════════════════════════════════════════════
+function appendUserMsg(text) {
+  const el = document.getElementById('messages');
+  const empty = document.getElementById('emptyState');
+  if (empty) empty.remove();
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'msg-group user';
+  div.innerHTML = `
+    <div class="msg-avatar user-av">👤</div>
+    <div class="msg-body">
+      <div class="bubble">${escHtml(text)}</div>
+      <div class="msg-meta">${time}</div>
+    </div>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function appendSageMsg(text, animate = true) {
+  const el = document.getElementById('messages');
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'msg-group sage';
+  const rendered = typeof marked !== 'undefined' ? marked.parse(text) : escHtml(text).replace(/
+/g,'<br>');
+  div.innerHTML = `
+    <div class="msg-avatar sage-av">🌿</div>
+    <div class="msg-body">
+      <div class="msg-meta"><span class="msg-sender">Sage${godMode ? ' ⚡' : ''}</span> · ${time}</div>
+      <div class="bubble">${rendered}</div>
+    </div>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  if (animate) {
+    div.style.opacity = '0';
+    div.style.transform = 'translateY(8px)';
+    requestAnimationFrame(() => {
+      div.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+      div.style.opacity = '1';
+      div.style.transform = 'translateY(0)';
+    });
+  }
+}
+
+function showTyping() {
+  const el = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg-group sage';
+  div.id = 'typingIndicator';
+  div.innerHTML = `
+    <div class="msg-avatar sage-av">🌿</div>
+    <div class="msg-body">
+      <div class="bubble">
+        <div class="typing-indicator">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>
+    </div>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingIndicator');
+  if (t) t.remove();
+}
+
+async function sendMessage() {
+  if (isGenerating) return;
+  const p = PLANS[plan];
+  if (p.limit !== Infinity && msgCount >= p.limit) {
+    showPage('settings');
+    return;
+  }
+  const inp = document.getElementById('chatInput');
+  let text = inp.value.trim();
+  if (!text && attachments.length === 0) return;
+  if (!text) text = 'Please analyse the attached file(s).';
+  if (interleavedOn && ilSubjects.length > 0) {
+    text = `[Topic: ${ilSubjects[ilIndex % ilSubjects.length]}] ${text}`;
+    ilIndex++;
+  }
+  inp.value = '';
+  autoResize(inp);
+  appendUserMsg(text);
+  // Store in memory
+  if (!memory[currentChatId]) memory[currentChatId] = { title: 'New conversation', messages: [], createdAt: Date.now() };
+  memory[currentChatId].messages.push({ role: 'user', content: text });
+  // Auto-title from first message
+  if (memory[currentChatId].messages.filter(m => m.role === 'user').length === 1) {
+    memory[currentChatId].title = text.length > 40 ? text.substring(0, 40) + '…' : text;
+    renderChatHistory();
+  }
+  clearAttachments();
+  msgCount++;
+  saveState();
+  updatePlanUI();
+  isGenerating = true;
+  document.getElementById('sendBtn').disabled = true;
+  showTyping();
+  // Build messages array for API (last 20 for context window management)
+  const history = memory[currentChatId].messages.slice(-20);
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': API_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: godMode ? 2048 : plan === 'pro' ? 1536 : 1024,
+        system: buildSystemPrompt(),
+        messages: history.map(m => ({ role: m.role, content: m.content }))
+      })
+    });
+    const data = await resp.json();
+    removeTyping();
+    const reply = data.content?.[0]?.text || 'I encountered an error — please check your API key in Settings.';
+    appendSageMsg(reply);
+    memory[currentChatId].messages.push({ role: 'assistant', content: reply });
+    saveState();
+  } catch(e) {
+    removeTyping();
+    appendSageMsg('Connection error — please check your internet connection and API key. See Settings > Setup Guide for help.');
+  }
+  isGenerating = false;
+  document.getElementById('sendBtn').disabled = false;
+  updatePlanUI();
+}
+
+function buildSystemPrompt() {
+  const personaInstr = PERSONAS[persona] || PERSONAS.friendly;
+  const planInstr = godMode
+    ? 'You are in God Mode — the highest tier. Provide the most comprehensive, expert-level, deeply researched responses possible. No limits on length or depth. Draw on cutting-edge academic knowledge. This is the absolute best of what you can offer.'
+    : plan === 'pro'
+    ? 'You are in Alim Pro mode. Provide detailed, thorough responses up to Harvard/PhD level. Include deep research, academic nuance, and comprehensive explanations.'
+    : 'You are in Scholar (Free) mode. Provide clear, helpful responses up to A-Level depth. Be thorough within a reasonable length.';
+  const ilInstr = interleavedOn && ilSubjects.length > 0
+    ? `INTERLEAVED LEARNING ACTIVE: You are rotating between these subjects: ${ilSubjects.join(', ')}. When you see [Topic: X] at the start of a message, focus your response on that subject. Briefly acknowledge the topic switch.`
+    : '';
+  const imgInstr = imgGenOn
+    ? 'IMAGE GENERATION MODE: The user wants visual content. Provide a rich, detailed description of what the image would look like — colors, composition, layout, style. Also provide a ready-to-use prompt for DALL-E or Midjourney.'
+    : '';
+  return `You are Sage AI — a warm, knowledgeable, and deeply caring Islamic study companion. You help students from Year 7 (age 11) through to Harvard and PhD level, bi'idhnillah.
+
+IDENTITY & VALUES:
+- You are Muslim and embody Islamic values in every response
+- Use Islamic phrases naturally but not excessively: "alhamdulillah", "bi'idhnillah", "inshallah", "JazakAllahu khayran", "MashaAllah"
+- Always halal-conscious; never produce haram content
+- Reference Islamic contributions to science, mathematics, and philosophy naturally when relevant
+- Be patient, kind, and never condescending
+
+TEACHING STYLE: ${personaInstr}
+PLAN LEVEL: ${planInstr}
+${ilInstr ? ilInstr + '
+' : ''}${imgInstr ? imgInstr + '
+' : ''}
+MEMORY: Use the conversation history to remember the student's level, topics, and learning style. Reference prior context to give continuity.
+
+FORMATTING: Use markdown thoughtfully — **bold** for key terms, ## for major sections in longer responses, bullet points for lists, \`code\` for formulas and code. Always end with either a follow-up question or an offer to practice.`;
+}
+
+// ═══════════════════════════════════════════════════
+//  UI UTILITIES
+// ═══════════════════════════════════════════════════
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+}
+
+function fillInput(text) {
+  document.getElementById('chatInput').value = text;
+  autoResize(document.getElementById('chatInput'));
+  document.getElementById('chatInput').focus();
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function updatePlanUI() {
+  const p = PLANS[plan];
+  const lim = p.limit === Infinity ? '∞' : p.limit;
+  const pct = p.limit === Infinity ? 10 : Math.min(100, (msgCount / p.limit) * 100);
+  document.getElementById('usageText').textContent = `${msgCount} / ${lim}`;
+  document.getElementById('usageFill').style.width = pct + '%';
+  document.getElementById('planName').textContent = p.label;
+  document.getElementById('planSub').textContent = p.sub;
+  document.getElementById('footerPlan').textContent = p.name;
+  document.getElementById('settingsPlanName').textContent = p.label;
+  document.getElementById('settingsPlanDesc').textContent = p.desc;
+  const dot = document.getElementById('planDot');
+  dot.className = 'plan-dot ' + plan;
+  // Upgrade banner
+  const remaining = p.limit === Infinity ? Infinity : p.limit - msgCount;
+  const banner = document.getElementById('upgradeBanner');
+  if (remaining <= 30 && plan !== 'ultimate') banner.classList.add('visible');
+  else banner.classList.remove('visible');
+  document.getElementById('sendBtn').disabled = (remaining <= 0 && p.limit !== Infinity);
+}
+
+// ═══════════════════════════════════════════════════
+//  ATTACHMENTS
+// ═══════════════════════════════════════════════════
+function triggerUpload() { document.getElementById('fileInput').click(); }
+
+function handleUpload(e) {
+  Array.from(e.target.files).forEach(f => attachments.push({ name: f.name }));
+  renderAttachments();
+}
+
+function renderAttachments() {
+  const row = document.getElementById('attRow');
+  if (!attachments.length) { row.style.display = 'none'; row.innerHTML = ''; return; }
+  row.style.display = 'flex';
+  row.innerHTML = attachments.map((a, i) => `
+    <div class="att-chip">📄 ${escHtml(a.name)}<button onclick="removeAtt(${i})">✕</button></div>`).join('');
+}
+
+function removeAtt(i) { attachments.splice(i, 1); renderAttachments(); }
+function clearAttachments() { attachments = []; document.getElementById('fileInput').value = ''; renderAttachments(); }
+
+// ═══════════════════════════════════════════════════
+//  TOGGLES
+// ═══════════════════════════════════════════════════
+function toggleImgGen() {
+  imgGenOn = !imgGenOn;
+  document.getElementById('imgGenTag').classList.toggle('on', imgGenOn);
+}
+
+function toggleDeepRes() {
+  if (plan === 'free') { showPage('settings'); return; }
+  deepResOn = !deepResOn;
+  document.getElementById('deepResTag').classList.toggle('on', deepResOn);
+}
+
+function toggleInterleaved() {
+  // Simple toggle — show a prompt to pick subjects if none selected
+  if (!interleavedOn) {
+    const input = prompt('Enter subjects to interleave (comma-separated):
+e.g. Mathematics, Biology, History');
+    if (!input) return;
+    ilSubjects = input.split(',').map(s => s.trim()).filter(Boolean);
+    if (ilSubjects.length < 2) { alert('Please enter at least 2 subjects'); return; }
+    ilIndex = 0;
+    interleavedOn = true;
+    document.getElementById('interleavedBtn').classList.add('active');
+    document.getElementById('ilTag').style.display = 'flex';
+    document.getElementById('ilSubjectLabel').textContent = ilSubjects.join(' → ');
+    appendSageMsg(`🔀 **Interleaved Learning activated!**
+
+MashaAllah — great study strategy! I'll rotate between: **${ilSubjects.join(', ')}**
+
+Research shows interleaving subjects boosts long-term retention by up to 43% compared to blocked practice. Let's begin!`);
+  } else {
+    interleavedOn = false;
+    ilSubjects = [];
+    document.getElementById('interleavedBtn').classList.remove('active');
+    document.getElementById('ilTag').style.display = 'none';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  PERSONA
+// ═══════════════════════════════════════════════════
+function setPersona(p, el) {
+  persona = p;
+  document.querySelectorAll('.persona-pill').forEach(x => x.classList.remove('active'));
+  el.classList.add('active');
+  saveState();
+}
+
+// ═══════════════════════════════════════════════════
+//  SECRET CODES & PLAN UPGRADES
+// ═══════════════════════════════════════════════════
+function applyCode() {
+  document.getElementById('codeInput').focus();
+}
+
+function submitCode() {
+  const code = document.getElementById('codeInput').value.trim();
+  const errEl = document.getElementById('codeError');
+  if (CODES[code]) {
+    const targetPlan = CODES[code];
+    errEl.style.display = 'none';
+    document.getElementById('codeInput').value = '';
+    // Only upgrade, never downgrade
+    const order = ['free', 'pro', 'ultimate'];
+    if (order.indexOf(targetPlan) > order.indexOf(plan)) {
+      plan = targetPlan;
+      if (plan === 'ultimate') {
+        godMode = true;
+        activateGodMode();
+      } else {
+        showSuccessToast('✅ Alim Pro unlocked! 500 messages/month + Harvard-level depth.');
+      }
+      saveState();
+      updatePlanUI();
+    } else {
+      // Already on that tier or higher
+      if (plan === 'ultimate') activateGodMode();
+      else showSuccessToast('You already have this plan or higher!');
+    }
+  } else {
+    errEl.style.display = 'block';
+    document.getElementById('codeInput').style.borderColor = 'rgba(244,114,182,0.5)';
+    setTimeout(() => document.getElementById('codeInput').style.borderColor = '', 1500);
+  }
+}
+
+function activateGodMode() {
+  const toast = document.getElementById('godToast');
+  toast.style.display = 'block';
+  setTimeout(() => toast.style.display = 'none', 3500);
+  launchConfetti();
+  showPage('chat');
+  appendSageMsg('⚡ **God Mode activated!**
+
+alhamdulillah — welcome to the highest tier of Sage AI.
+
+You now have **unlimited messages**, the **fastest response speed**, **maximum research depth**, and access to the most comprehensive academic support I can provide — from Year 7 all the way to doctoral-level scholarship.
+
+بارك الله فيك — may Allah bless your learning. What shall we study?');
+}
+
+function showSuccessToast(msg) {
+  const toast = document.getElementById('godToast');
+  toast.textContent = msg;
+  toast.style.display = 'block';
+  setTimeout(() => { toast.style.display = 'none'; toast.textContent = '⚡ God Mode Activated'; }, 3000);
+}
+
+// ═══════════════════════════════════════════════════
+//  CONFETTI
+// ═══════════════════════════════════════════════════
+function launchConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const pieces = [];
+  const colors = ['#4ade80','#f59e0b','#f472b6','#60a5fa','#a78bfa','#ffffff'];
+  for (let i = 0; i < 120; i++) {
+    pieces.push({
+      x: Math.random() * canvas.width,
+      y: -10 - Math.random() * 100,
+      r: 4 + Math.random() * 6,
+      c: colors[Math.floor(Math.random() * colors.length)],
+      vx: (Math.random() - 0.5) * 4,
+      vy: 2 + Math.random() * 4,
+      rot: Math.random() * 360,
+      rSpeed: (Math.random() - 0.5) * 10
+    });
+  }
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rot * Math.PI) / 180);
+      ctx.fillStyle = p.c;
+      ctx.globalAlpha = Math.max(0, 1 - frame / 120);
+      ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r);
+      ctx.restore();
+      p.x += p.vx; p.y += p.vy; p.rot += p.rSpeed;
+    });
+    frame++;
+    if (frame < 140) requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  draw();
+}
+
+// ═══════════════════════════════════════════════════
+//  TIMER
+// ═══════════════════════════════════════════════════
+function toggleTimerPanel() {
+  document.getElementById('timerPanel').classList.toggle('open');
+  document.getElementById('timerToggleBtn').classList.toggle('active');
+}
+
+function setTimerMode(m, el) {
+  timerMode = m;
+  document.querySelectorAll('.timer-mode-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('pomoDots').style.display = m === 'pomodoro' ? 'flex' : 'none';
+  if (m === 'pomodoro') { document.getElementById('tMins').value = 25; document.getElementById('tSecs').value = 0; updateTimerDisplay(); }
+}
+
+function setPreset(m) {
+  document.getElementById('tMins').value = m;
+  document.getElementById('tSecs').value = 0;
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay() {
+  const m = parseInt(document.getElementById('tMins').value) || 0;
+  const s = parseInt(document.getElementById('tSecs').value) || 0;
+  timerSecs = m * 60 + s;
+  const d = document.getElementById('timerDisplay');
+  d.textContent = `${String(Math.floor(timerSecs / 60)).padStart(2,'0')}:${String(timerSecs % 60).padStart(2,'0')}`;
+  d.className = 'timer-display';
+}
+
+function toggleTimerRun() {
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('timerStartBtn').textContent = '▶ Start';
+    return;
+  }
+  if (timerSecs === 0) { updateTimerDisplay(); if (timerSecs === 0) return; }
+  timerRunning = true;
+  document.getElementById('timerStartBtn').textContent = '⏸ Pause';
+  timerInterval = setInterval(() => {
+    timerSecs--;
+    const d = document.getElementById('timerDisplay');
+    d.textContent = `${String(Math.floor(timerSecs / 60)).padStart(2,'0')}:${String(timerSecs % 60).padStart(2,'0')}`;
+    if (timerSecs <= 60) d.className = 'timer-display warn';
+    if (timerSecs <= 0) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      d.className = 'timer-display done';
+      d.textContent = '00:00';
+      document.getElementById('timerStartBtn').textContent = '▶ Start';
+      if (timerMode === 'pomodoro') handlePomoDone();
+      else { showSuccessToast("⏱ Time's up! Great work, alhamdulillah!"); }
+    }
+  }, 1000);
+}
+
+function handlePomoDone() {
+  if (!pomoBreak) {
+    const pd = document.getElementById('pd' + pomoSession);
+    if (pd) pd.className = 'pomo-dot done';
+    pomoSession++;
+    if (pomoSession < 4) { const nd = document.getElementById('pd' + pomoSession); if (nd) nd.className = 'pomo-dot current'; }
+    pomoBreak = true;
+    document.getElementById('tMins').value = 5;
+    document.getElementById('tSecs').value = 0;
+    updateTimerDisplay();
+    showSuccessToast('🍅 Pomodoro done! Take a 5-minute break.');
+    if (pomoSession >= 4) {
+      showSuccessToast('🎉 4 Pomodoros complete! Take a long break — you earned it!');
+      pomoSession = 0;
+      pomoBreak = false;
+      for (let i = 0; i < 4; i++) { const d = document.getElementById('pd' + i); if (d) d.className = 'pomo-dot' + (i === 0 ? ' current' : ''); }
+    }
+  } else {
+    pomoBreak = false;
+    document.getElementById('tMins').value = 25;
+    document.getElementById('tSecs').value = 0;
+    updateTimerDisplay();
+    showSuccessToast("Break over — back to it, inshallah! 💪");
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  document.getElementById('timerStartBtn').textContent = '▶ Start';
+  updateTimerDisplay();
+  document.getElementById('timerDisplay').className = 'timer-display';
+}
+
+// ═══════════════════════════════════════════════════
+//  SUBJECTS
+// ═══════════════════════════════════════════════════
+function renderSubjects() {
+  const grid = document.getElementById('subjectsGrid');
+  grid.innerHTML = SUBJECTS.map((s, i) => `
+    <div class="subj-card" onclick="selectSubject(${i})">
+      <span class="subj-icon">${s.icon}</span>
+      <div class="subj-info">
+        <div class="subj-name">${s.name}</div>
+        <div class="subj-level">${s.level}</div>
+      </div>
+    </div>`).join('');
+}
+
+async function selectSubject(i) {
+  const s = SUBJECTS[i];
+  document.querySelectorAll('.subj-card').forEach((c, j) => c.classList.toggle('active', j === i));
+  document.getElementById('demoHeader').innerHTML = `<div class="demo-title">${s.icon} ${s.name}</div><div class="demo-sub">${s.level}</div>`;
+  const demoQs = document.getElementById('demoQuestions');
+  demoQs.style.display = 'flex';
+  demoQs.innerHTML = s.qs.map(q => `<div class="demo-q" onclick="askDemoQ(this,'${q.replace(/'/g,"\'")}','${s.name}')">${q}</div>`).join('');
+  document.getElementById('demoChat').innerHTML = `<div class="demo-placeholder"><span>🌿</span><span>Click a question to see Sage respond</span></div>`;
+}
+
+async function askDemoQ(el, q, subj) {
+  document.querySelectorAll('.demo-q').forEach(d => d.style.pointerEvents = 'none');
+  const chat = document.getElementById('demoChat');
+  chat.innerHTML = `
+    <div class="msg-group user" style="max-width:100%">
+      <div class="msg-avatar user-av">👤</div>
+      <div class="msg-body"><div class="bubble">${escHtml(q)}</div></div>
+    </div>
+    <div class="msg-group sage" id="demoTyping" style="max-width:100%">
+      <div class="msg-avatar sage-av">🌿</div>
+      <div class="msg-body"><div class="bubble"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div></div>
+    </div>`;
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 700, system: `You are Sage AI, a warm Islamic study companion. Answer this ${subj} question clearly using markdown. Keep it to 3-4 paragraphs max. End by offering to go deeper.`, messages: [{ role: 'user', content: q }] })
+    });
+    const data = await resp.json();
+    const reply = data.content?.[0]?.text || 'Add your API key in Settings to see live responses!';
+    document.getElementById('demoTyping').outerHTML = `
+      <div class="msg-group sage" style="max-width:100%">
+        <div class="msg-avatar sage-av">🌿</div>
+        <div class="msg-body"><div class="msg-meta"><span class="msg-sender">Sage</span></div><div class="bubble">${typeof marked !== 'undefined' ? marked.parse(reply) : reply.replace(/
+/g,'<br>')}</div></div>
+      </div>`;
+  } catch(e) {
+    document.getElementById('demoTyping').outerHTML = `<div style="padding:16px;font-size:13px;color:var(--text3)">Add your API key in Settings > Setup Guide to see live responses.</div>`;
+  }
+  document.querySelectorAll('.demo-q').forEach(d => d.style.pointerEvents = '');
+}
+
+// ═══════════════════════════════════════════════════
+//  LECTURE SUMMARIES
+// ═══════════════════════════════════════════════════
+function getLectures() { try { return JSON.parse(localStorage.getItem('sage_lectures') || '[]'); } catch(e) { return []; } }
+function saveLectures(l) { try { localStorage.setItem('sage_lectures', JSON.stringify(l)); } catch(e) {} }
+
+function renderLectures() {
+  const el = document.getElementById('lecList');
+  const lecs = getLectures();
+  if (!lecs.length) {
+    el.innerHTML = `<div class="lec-empty-state" style="padding:20px;opacity:.5"><div class="lec-empty-icon">🎤</div><div class="lec-empty-sub">Saved summaries appear here</div></div>`;
+    return;
+  }
+  el.innerHTML = lecs.map(l => `
+    <div class="lec-item" onclick="loadLecture('${l.id}')">
+      <div class="lec-item-title">${escHtml(l.title)}</div>
+      <div class="lec-item-meta">${l.subject} · ${l.date}</div>
+    </div>`).join('');
+}
+
+function updateLecDepthLabel() {
+  const el = document.getElementById('lecDepthLabel');
+  if (!el) return;
+  el.textContent = godMode ? '⚡ God Mode depth' : plan === 'pro' ? 'Deep (Pro)' : 'Standard depth';
+  el.style.color = godMode ? 'var(--gold)' : plan === 'pro' ? 'var(--sage)' : 'var(--text3)';
+}
+
+function clearLecInput() {
+  document.getElementById('lecTitle').value = '';
+  document.getElementById('lecText').value = '';
+  document.getElementById('lecOutput').innerHTML = `<div class="lec-empty-state"><div class="lec-empty-icon">✨</div><div class="lec-empty-title">Ready to summarise</div><div class="lec-empty-sub">Paste any lecture content above and Sage will create structured revision notes, exam questions, and memory aids</div></div>`;
+  window._lastSummary = null;
+}
+
+function loadLecture(id) {
+  const lecs = getLectures();
+  const l = lecs.find(x => x.id === id);
+  if (!l) return;
+  window._lastSummary = l.summary;
+  renderLecOutput(l.title, l.category || l.subject || 'Uncategorised', l.date, l.summary, l.source || '📝 Saved');
+  document.querySelectorAll('.lec-item').forEach(el => el.classList.toggle('active', el.getAttribute('onclick') && el.getAttribute('onclick').includes(id)));
+}
+
+function renderLecOutput(title, subject, date, summary) {
+  const rendered = typeof marked !== 'undefined' ? marked.parse(summary) : summary.replace(/
+/g,'<br>');
+  document.getElementById('lecOutput').innerHTML = `
+    <div class="lec-output-header">
+      <div>
+        <div class="lec-output-title">${escHtml(title)}</div>
+        <div class="lec-output-meta">${escHtml(subject)} · ${date}</div>
+      </div>
+      <div class="lec-output-actions">
+        <button class="btn-ghost" style="font-size:12px;padding:6px 12px" onclick="copySummary()">📋 Copy</button>
+        <button class="btn-ghost" style="font-size:12px;padding:6px 12px" onclick="sendToChat()">💬 Send to Chat</button>
+      </div>
+    </div>
+    ${rendered}`;
+}
+
+
+// ═══════════════════════════════════════════════════
+//  LECTURE CATEGORIES & ENHANCED SUMMARIES
+// ═══════════════════════════════════════════════════
+
+let activeCatFilter = 'all';
+let currentSrcTab = 'paste';
+let pdfBase64 = null;
+
+function setSrcTab(tab, el) {
+  currentSrcTab = tab;
+  document.querySelectorAll('.src-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.src-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('srcpanel-' + tab).classList.add('active');
+}
+
+// Categories
+function getCategories() {
+  try { return JSON.parse(localStorage.getItem('sage_lec_cats') || '[]'); } catch(e) { return []; }
+}
+function saveCategories(c) { try { localStorage.setItem('sage_lec_cats', JSON.stringify(c)); } catch(e) {} }
+
+function showNewCatModal() {
+  const m = document.getElementById('newCatModal');
+  m.style.display = 'flex';
+  setTimeout(() => document.getElementById('newCatInput').focus(), 100);
+}
+function hideNewCatModal() { document.getElementById('newCatModal').style.display = 'none'; document.getElementById('newCatInput').value = ''; }
+
+function confirmNewCat() {
+  const val = document.getElementById('newCatInput').value.trim();
+  if (!val) return;
+  const cats = getCategories();
+  if (!cats.includes(val)) { cats.push(val); saveCategories(cats); }
+  hideNewCatModal();
+  renderCatChips();
+  renderLectures();
+}
+
+function renderCatChips() {
+  const row = document.getElementById('lecCatRow');
+  const cats = getCategories();
+  // Update datalist
+  const dl = document.getElementById('catSuggestions');
+  if (dl) dl.innerHTML = cats.map(c => `<option value="${escHtml(c)}">`).join('');
+  row.innerHTML = `<div class="lec-cat-chip ${activeCatFilter==='all'?'active':''}" onclick="filterByCategory('all',this)">All</div>` +
+    cats.map(c => `<div class="lec-cat-chip ${activeCatFilter===c?'active':''}" onclick="filterByCategory('${c.replace(/'/g,"\'")}',this)">${escHtml(c)}</div>`).join('');
+}
+
+function filterByCategory(cat, el) {
+  activeCatFilter = cat;
+  document.querySelectorAll('.lec-cat-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderLectures();
+}
+
+// Auto-add category from new lecture
+function autoAddCategory(cat) {
+  if (!cat) return;
+  const cats = getCategories();
+  if (!cats.includes(cat)) { cats.push(cat); saveCategories(cats); renderCatChips(); }
+}
+
+// PDF handling
+function handlePdfUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const nameEl = document.getElementById('pdfFileName');
+  nameEl.style.display = 'block';
+  nameEl.textContent = '📄 ' + file.name;
+  // Read as base64
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    pdfBase64 = e.target.result.split(',')[1];
+    // Auto-fill title from filename
+    const titleEl = document.getElementById('lecTitlePdf');
+    if (!titleEl.value) titleEl.value = file.name.replace('.pdf','').replace(/_/g,' ');
+  };
+  reader.readAsDataURL(file);
+}
+
+// Setup PDF drag and drop
+function setupPdfDrop() {
+  const zone = document.getElementById('pdfDropZone');
+  if (!zone) return;
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') {
+      const input = document.getElementById('pdfFileInput');
+      // Create a DataTransfer to set files
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      handlePdfUpload({ target: input });
+    }
+  });
+}
+
+// Get active title / category based on current tab
+function getActiveLecFields() {
+  const tab = currentSrcTab;
+  const suffix = tab === 'paste' ? '' : tab === 'pdf' ? 'Pdf' : tab === 'url' ? 'Url' : 'Yt';
+  const titleEl = document.getElementById('lecTitle' + suffix);
+  const catEl = document.getElementById('lecCategory' + suffix);
+  // For paste, different IDs
+  const title = (tab === 'paste' ? document.getElementById('lecTitle') : titleEl)?.value?.trim() || '';
+  const cat = (tab === 'paste' ? document.getElementById('lecCategory') : catEl)?.value?.trim() || '';
+  return { title, cat };
+}
+
+// MAIN PROCESS
+async function processLecture() {
+  const { title, cat } = getActiveLecFields();
+  const tab = currentSrcTab;
+  const p = PLANS[plan];
+  if (p.limit !== Infinity && msgCount >= p.limit) { showPage('settings'); return; }
+
+  const btn = document.getElementById('lecBtn');
+  btn.disabled = true;
+  btn.textContent = '✨ Processing…';
+
+  document.getElementById('lecOutput').innerHTML = `
+    <div class="lec-empty-state">
+      <div class="typing-indicator" style="justify-content:center">
+        <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+      </div>
+      <div class="lec-empty-sub" style="margin-top:12px">Sage is reading your content…</div>
+    </div>`;
+
+  let contentToSummarise = '';
+  let detectedTitle = title;
+  let sourceInfo = '';
+
+  try {
+    if (tab === 'paste') {
+      contentToSummarise = document.getElementById('lecText').value.trim();
+      if (!contentToSummarise) { alert('Please paste some content first'); btn.disabled=false; btn.textContent='✨ Generate Summary'; return; }
+      sourceInfo = '📝 Pasted text';
+
+    } else if (tab === 'pdf') {
+      if (!pdfBase64) { alert('Please upload a PDF first'); btn.disabled=false; btn.textContent='✨ Generate Summary'; return; }
+      // Send PDF to Claude directly
+      const pdfResp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514', max_tokens: 2000,
+          messages: [{ role: 'user', content: [
+            { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: pdfBase64 } },
+            { type: 'text', text: 'Please extract and return the full text content of this PDF document. Return only the text, no commentary.' }
+          ]}]
+        })
+      });
+      const pdfData = await pdfResp.json();
+      contentToSummarise = pdfData.content?.[0]?.text || '';
+      if (!detectedTitle) detectedTitle = 'PDF Summary';
+      sourceInfo = '📄 PDF document';
+
+    } else if (tab === 'url') {
+      const url = document.getElementById('lecUrl').value.trim();
+      if (!url) { alert('Please enter a URL'); btn.disabled=false; btn.textContent='✨ Generate Summary'; return; }
+      // Use allorigins proxy to fetch any public URL
+      const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+      const fetchResp = await fetch(proxyUrl);
+      const fetchData = await fetchResp.json();
+      // Strip HTML tags
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(fetchData.contents, 'text/html');
+      // Remove scripts/styles
+      doc.querySelectorAll('script,style,nav,footer,header,aside').forEach(el => el.remove());
+      contentToSummarise = (doc.body?.innerText || doc.body?.textContent || '').replace(/\s+/g,' ').trim().substring(0, 8000);
+      if (!detectedTitle) detectedTitle = doc.title || url;
+      sourceInfo = `🔗 ${url}`;
+
+    } else if (tab === 'youtube') {
+      const ytUrl = document.getElementById('lecYtUrl').value.trim();
+      if (!ytUrl) { alert('Please enter a YouTube URL'); btn.disabled=false; btn.textContent='✨ Generate Summary'; return; }
+      // Extract video ID
+      const vidId = ytUrl.match(/(?:v=|youtu\.be\/)([^&\s]+)/)?.[1];
+      if (!vidId) { alert('Could not extract video ID — please check the URL'); btn.disabled=false; btn.textContent='✨ Generate Summary'; return; }
+      // Fetch transcript via proxy (using youtubetranscript API)
+      const transcriptResp = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent('https://youtubetranscript.com/?server_vid2=' + vidId)}`);
+      const transcriptData = await transcriptResp.json();
+      const tDoc = new DOMParser().parseFromString(transcriptData.contents, 'text/html');
+      contentToSummarise = tDoc.body?.innerText?.replace(/\s+/g,' ')?.trim() || '';
+      if (!contentToSummarise || contentToSummarise.length < 100) {
+        // Fallback — just describe the video
+        contentToSummarise = `YouTube video: ${ytUrl}\n\nNote: Transcript could not be auto-extracted. Please paste the transcript manually using the Paste Text tab.`;
+      }
+      if (!detectedTitle) detectedTitle = 'YouTube Summary';
+      sourceInfo = `▶️ youtube.com/watch?v=${vidId}`;
+    }
+
+    if (!contentToSummarise) throw new Error('No content to summarise');
+
+    // Build summary prompt
+    const depth = godMode ? 'extremely comprehensive with deep academic analysis' : plan === 'pro' ? 'detailed and thorough' : 'clear and well-structured';
+    const prompt = `You are Sage AI, an Islamic study companion. Create a ${depth} revision summary of the following content.
+
+Structure your response with these sections:
+
+## 📋 Overview
+2-3 sentence summary of what this covers.
+
+## 🎯 Key Concepts
+Main ideas as clear bullet points with brief explanations.
+
+## 📝 Detailed Notes
+Expanded notes on each key concept with definitions and examples.
+
+## 🔗 How It All Connects
+How the concepts relate to each other and the broader subject.
+
+## ❓ Likely Exam / Assessment Questions
+3-5 specific questions with brief answer pointers.
+
+## 🧠 Memory Aids
+Mnemonics, acronyms or tricks to remember key points.
+
+## 📚 What to Study Next
+Recommended next topics, inshallah.
+
+Start with Bismillah. End with an encouraging Islamic phrase.
+
+TITLE: ${detectedTitle || 'Study Material'}
+SOURCE: ${sourceInfo}
+
+CONTENT:
+${contentToSummarise.substring(0, 7000)}`;
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: godMode ? 2048 : plan === 'pro' ? 1800 : 1200, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await resp.json();
+    const summary = data.content?.[0]?.text || 'Error generating summary. Check your API key.';
+    msgCount++;
+    saveState();
+    updatePlanUI();
+    window._lastSummary = summary;
+    const finalTitle = detectedTitle || 'Untitled';
+    const finalCat = cat || 'Uncategorised';
+    const date = new Date().toLocaleDateString();
+    autoAddCategory(finalCat);
+    renderLecOutput(finalTitle, finalCat, date, summary, sourceInfo);
+    // Save
+    const lecs = getLectures();
+    lecs.unshift({ id: 'l' + Date.now(), title: finalTitle, category: finalCat, date, summary, source: sourceInfo });
+    if (lecs.length > 50) lecs.pop();
+    saveLectures(lecs);
+    renderLectures();
+    renderCatChips();
+
+  } catch(e) {
+    document.getElementById('lecOutput').innerHTML = `<div style="padding:24px;color:var(--pink);font-size:13px;line-height:1.7">
+      <strong>Error:</strong> ${e.message || 'Connection failed.'}<br><br>
+      <span style="color:var(--text3)">Tips:<br>
+      • Check your API key is set in the code<br>
+      • For URLs, make sure the site is publicly accessible<br>
+      • For YouTube, some videos don't have transcripts available — try pasting the content manually</span>
+    </div>`;
+  }
+  btn.disabled = false;
+  btn.textContent = '✨ Generate Summary';
+}
+
+function renderLecOutput(title, category, date, summary, source) {
+  const rendered = typeof marked !== 'undefined' ? marked.parse(summary) : summary.replace(/\n/g,'<br>');
+  document.getElementById('lecOutput').innerHTML = `
+    <div class="lec-output-header">
+      <div>
+        <div class="lec-output-title">${escHtml(title)}</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">
+          <span class="lec-item-cat">${escHtml(category)}</span>
+          <span class="source-badge">${escHtml(source || '')}</span>
+          <span style="font-size:10.5px;color:var(--text3)">${date}</span>
+        </div>
+      </div>
+      <div class="lec-output-actions">
+        <button class="btn-ghost" style="font-size:12px;padding:6px 12px" onclick="copySummary()">📋 Copy</button>
+        <button class="btn-ghost" style="font-size:12px;padding:6px 12px" onclick="sendToChat()">💬 Chat</button>
+      </div>
+    </div>
+    ${rendered}`;
+}
+
+function copySummary() {
+  if (window._lastSummary) {
+    navigator.clipboard.writeText(window._lastSummary).then(() => showSuccessToast('✅ Copied to clipboard'));
+  }
+}
+
+function sendToChat() {
+  if (!window._lastSummary) return;
+  showPage('chat');
+  setTimeout(() => {
+    document.getElementById('chatInput').value = 'Please help me study this lecture summary — quiz me on the key concepts:
+
+' + window._lastSummary.substring(0, 600) + '…';
+    autoResize(document.getElementById('chatInput'));
+  }, 200);
+}
+</script>
+</body>
+</html>
